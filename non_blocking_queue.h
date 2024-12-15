@@ -2,9 +2,15 @@
 #define _NON_BLOCKING_QUEUE_H_
 
 #include "list.h"
+#include <stdio.h>
+
+// Student: Ashim Shreesh Rana ID: 20585789
+
+#define max_size 100 
 
 typedef struct NonBlockingQueue {
-  /* Add fields as needed */
+  ListT* list;
+  size_t size;
 } NonBlockingQueueT;
 
 void non_blocking_queue_create(NonBlockingQueueT* queue);
