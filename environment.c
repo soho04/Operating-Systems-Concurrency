@@ -36,7 +36,7 @@ void* terminating_routine(void* arg) {
 			if (pids[j] == (ProcessIdT)-1) {
                 snprintf(formatted_message, sizeof(formatted_message), "Thread %d received termination signal. Exiting loop.\n", thread_id);
                 logger_write(formatted_message);
-                return NULL; // Exit the routine
+                return NULL; 
             }
 			
 			if (pids[j] != (ProcessIdT)-1) {

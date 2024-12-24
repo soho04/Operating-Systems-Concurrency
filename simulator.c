@@ -22,6 +22,7 @@ pthread_mutex_t pid_mutex = PTHREAD_MUTEX_INITIALIZER;
 pthread_cond_t pid_cond = PTHREAD_COND_INITIALIZER;
 
 BlockingQueueT pid_queue;
+BlockingQueueT event_queue;
 
 Process *process_table;
 int process_table_size = 0;
@@ -91,6 +92,10 @@ void* simulator_routine(void* arg) {
     else if (result.reason == reason_blocked) {
       snprintf(formatted_message, sizeof(formatted_message), "Process %d has been blocked.", pid);
       logger_write(formatted_message);
+
+      blocking_queue_push(&event_queue, pid);
+
+      process_table[process_index].status = reason_blocked;
     }
     pthread_mutex_unlock(&table_mutex);
   }
@@ -344,4 +349,15 @@ void simulator_kill(ProcessIdT pid) {
 }
 
 void simulator_event() {
+  ProcessIdT pid;
+  char formatted_message[100];
+
+  if (blocking_queue_pop(&event_queue, &pid)) {
+    snprintf(formatted_message, sizeof(formatted_message), "Simulator event triggered for Process %d. Moving to ready queue.", pid);
+    logger_write(formatted_message);
+    blocking_queue_push(&pid_queue, pid);
+  } else {
+    snprintf(formatted_message, sizeof(formatted_message), "No processes in the event queue to handle.");
+    logger_write(formatted_message);
+  }
 }
