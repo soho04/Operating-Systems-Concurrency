@@ -1,9 +1,18 @@
 #ifndef _SIMULATOR_H_
 #define _SIMULATOR_H_
+#include <pthread.h>
 
 #include "evaluator.h"
 
 typedef unsigned int ProcessIdT;
+
+extern ProcessIdT *process_ids;
+extern int pid_index;
+extern int max_processes_at_once;
+
+typedef struct {
+  int thread_id;
+} ThreadArg;
 
 typedef enum ProcessState {
   unallocated,
@@ -12,6 +21,13 @@ typedef enum ProcessState {
   blocked,
   terminated
 } ProcessStateT;
+
+typedef struct {
+  ProcessIdT pid;
+  int status;
+  EvaluatorCodeT code;
+  pthread_cond_t cond;
+} Process;
 
 void simulator_start(int threads, int max_processes);
 void simulator_stop();

@@ -1,26 +1,100 @@
 #include "blocking_queue.h"
 #include "utilities.h"
+#include <stdio.h>
+
 
 void blocking_queue_terminate(BlockingQueueT* queue) {
+
+  assert(queue);
+
+  pthread_mutex_lock(&queue->lock);
+  queue->terminated = 1;
+  pthread_cond_broadcast(&queue->condition);
+  pthread_mutex_unlock(&queue->lock);
 }
 
 void blocking_queue_create(BlockingQueueT* queue) {
+  
+  assert(queue);
+
+  queue->list = list_create();
+  queue->size = 0;
+  queue->terminated = 0;
+  pthread_mutex_init(&queue->lock, NULL);
+  pthread_cond_init(&queue->condition, NULL);
 }
 
 void blocking_queue_destroy(BlockingQueueT* queue) {
+
+  assert(queue);
+
+  pthread_mutex_lock(&queue->lock);
+  list_destroy(queue->list);
+  queue->list = NULL;
+  queue->size = 0;
+  pthread_mutex_unlock(&queue->lock);
+
+  pthread_mutex_destroy(&queue->lock);
+  pthread_cond_destroy(&queue->condition);
 }
 
 void blocking_queue_push(BlockingQueueT* queue, unsigned int value) {
+  
+  assert(queue);
+
+  pthread_mutex_lock(&queue->lock);
+  
+  if (queue->terminated) {
+    pthread_mutex_unlock(&queue->lock);
+    printf("Queue terminated: prevented pushing %u\n", value);
+    return;
+  }
+
+  list_append(queue->list, value);
+  queue->size++;
+
+  pthread_cond_signal(&queue->condition);
+
+  pthread_mutex_unlock(&queue->lock);
 }
 
 int blocking_queue_pop(BlockingQueueT* queue, unsigned int* value) {
+  
+  assert(queue);
+
+  pthread_mutex_lock(&queue->lock);
+
+  while (queue->size == 0 && !queue->terminated) {
+    pthread_cond_wait(&queue->condition, &queue->lock);
+  }
+
+  if (queue->terminated) {
+    pthread_mutex_unlock(&queue->lock);
+    return 1;
+  }
+
+  *value = list_pop_front(queue->list);
+  queue->size--;
+
+  pthread_mutex_unlock(&queue->lock);
   return 0;
 }
 
 int blocking_queue_empty(BlockingQueueT* queue) {
-  return 0;
+  
+  assert(queue);
+
+  pthread_mutex_lock(&queue->lock);
+  int empty = (queue->size == 0);
+  pthread_mutex_unlock(&queue->lock);
+  return empty;
 }
 
 int blocking_queue_length(BlockingQueueT* queue) {
-  return 0;
+  assert(queue);
+
+  pthread_mutex_lock(&queue->lock);
+  int length = queue->size;
+  pthread_mutex_unlock(&queue->lock);
+  return length;
 }

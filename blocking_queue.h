@@ -1,10 +1,16 @@
 #ifndef _BLOCKING_QUEUE_H_
 #define _BLOCKING_QUEUE_H_
 
+#include <pthread.h>
+#include <assert.h>
 #include "list.h"
 
 typedef struct BlockingQueue {
-  /* Add fields as needed */
+  ListT* list;
+  size_t size;
+  int terminated;
+  pthread_mutex_t lock;
+  pthread_cond_t condition;
 } BlockingQueueT;
 
 void blocking_queue_create(BlockingQueueT* queue);

@@ -1,8 +1,9 @@
 #ifndef _NON_BLOCKING_QUEUE_H_
 #define _NON_BLOCKING_QUEUE_H_
 
-#include "list.h"
 #include <stdio.h>
+#include <assert.h>
+#include "list.h"
 
 // Student: Ashim Shreesh Rana ID: 20585789
 
