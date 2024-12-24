@@ -137,6 +137,10 @@ void simulator_start(int thread_count, int max_processes) {
   snprintf(formatted_message, sizeof(formatted_message), "Blocking queue initialized.");
   logger_write(formatted_message);
 
+  blocking_queue_create(&event_queue);  
+  snprintf(formatted_message, sizeof(formatted_message), "Event queue initialized.");
+  logger_write(formatted_message);
+
   snprintf(formatted_message, sizeof(formatted_message), "Starting simulator with %d threads and %d available process IDs.", thread_count, max_processes);
   logger_write(formatted_message);
   
@@ -200,6 +204,7 @@ void simulator_stop() {
   free(process_ids);
   free(process_table);
   blocking_queue_destroy(&pid_queue);
+  blocking_queue_destroy(&event_queue);
 
   thread_counter = 0;
   
@@ -311,8 +316,6 @@ void simulator_wait(ProcessIdT pid) {
   pthread_mutex_lock(&table_mutex);
   snprintf(formatted_message, sizeof(formatted_message), "Locking table mutex in simulator_wait.");
   logger_write(formatted_message);
-
-  
   
   for (int i = 0; i < process_table_size; i++) {
     if (process_table[i].pid == pid) {
