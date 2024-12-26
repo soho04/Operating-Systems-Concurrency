@@ -73,6 +73,7 @@ void* simulator_routine(void* arg) {
     pthread_mutex_lock(&table_mutex);
     snprintf(formatted_message, sizeof(formatted_message), "Locking table mutex in simulator_routine. - 2");
     logger_write(formatted_message);
+    
     if (result.reason == reason_terminated) {
       snprintf(formatted_message, sizeof(formatted_message), "Process %d has terminated", pid);
       logger_write(formatted_message);

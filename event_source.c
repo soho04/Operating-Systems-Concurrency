@@ -1,5 +1,6 @@
 #include <pthread.h>
 #include <unistd.h>
+#include <stdio.h>
 #include "event_source.h"
 #include "utilities.h"
 #include "simulator.h"
@@ -9,13 +10,13 @@ static pthread_t thread;
 static int running_flag = 1;
 
 void* event_helper(void* arg) {
-    useconds_t interval = *(useconds_t*)arg;
+//     useconds_t interval = *(useconds_t*)arg;
 
-    while (running_flag) {
-        simulator_event();
-        usleep(interval);
-    }
-    return NULL;
+//     while (running_flag) {
+//         simulator_event();
+//         usleep(interval);
+//     }
+//     return NULL;
 }
 
 void event_source_start(useconds_t interval) {
@@ -33,6 +34,8 @@ void event_source_start(useconds_t interval) {
 }
 
 void event_source_stop() {
+    char formatted_message[100];
+    
     if (running_flag) {
         running_flag = 0;
         pthread_join(thread, NULL);
