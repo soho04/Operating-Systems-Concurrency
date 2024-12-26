@@ -68,7 +68,7 @@ int blocking_queue_pop(BlockingQueueT* queue, unsigned int* value) {
     pthread_cond_wait(&queue->condition, &queue->lock);
   }
 
-  if (queue->terminated) {
+  if (queue->terminated && queue->size == 0) {
     pthread_mutex_unlock(&queue->lock);
     return 1;
   }

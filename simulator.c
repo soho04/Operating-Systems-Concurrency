@@ -15,6 +15,7 @@ typedef unsigned int ProcessIdT;
 ProcessIdT *process_ids;
 int pid_index = 0;
 int max_processes_at_once;
+int thread_number;
 
 pthread_mutex_t table_mutex = PTHREAD_MUTEX_INITIALIZER;
 
@@ -23,6 +24,7 @@ pthread_cond_t pid_cond = PTHREAD_COND_INITIALIZER;
 
 BlockingQueueT pid_queue;
 BlockingQueueT event_queue;
+NonBlockingQueueT ready_queue;
 
 Process *process_table;
 int process_table_size = 0;
@@ -36,7 +38,7 @@ void* simulator_routine(void* arg) {
   while (1) {
     ProcessIdT pid;
 
-    blocking_queue_pop(&pid_queue, &pid);
+    non_blocking_queue_pop(&ready_queue, &pid);
 
     if (pid == (ProcessIdT)-1) {
     snprintf(formatted_message, sizeof(formatted_message), "Thread received termination signal. Exiting...");
@@ -44,12 +46,13 @@ void* simulator_routine(void* arg) {
     break; 
     }
     
-    snprintf(formatted_message, sizeof(formatted_message), "Thread picked up Process %d from the ready queue.", pid);
+    snprintf(formatted_message, sizeof(formatted_message), "Thread picked up Process %d from the event queue.", pid);
     logger_write(formatted_message);
 
     pthread_mutex_lock(&table_mutex);
     snprintf(formatted_message, sizeof(formatted_message), "Locking table mutex in simulator_routine.");
     logger_write(formatted_message);
+    
     for (int i = 0; i < process_table_size; i++) {
       if (process_table[i].pid == pid) {
         process_index = i;
@@ -86,8 +89,8 @@ void* simulator_routine(void* arg) {
       snprintf(formatted_message, sizeof(formatted_message), "Process %d timeslice ended. Returning to ready queue.", pid);
       logger_write(formatted_message);
 
-      process_table[process_index].status = result.PC;
-      blocking_queue_push(&pid_queue, pid);
+      process_table[process_index].status = 1;
+      non_blocking_queue_push(&ready_queue, pid);
     }
 
     else if (result.reason == reason_blocked) {
@@ -96,7 +99,7 @@ void* simulator_routine(void* arg) {
 
       blocking_queue_push(&event_queue, pid);
 
-      process_table[process_index].status = reason_blocked;
+      process_table[process_index].status = 3;
     }
     pthread_mutex_unlock(&table_mutex);
   }
@@ -135,9 +138,18 @@ void simulator_start(int thread_count, int max_processes) {
   }
 
   blocking_queue_create(&pid_queue);  
-  snprintf(formatted_message, sizeof(formatted_message), "Blocking queue initialized.");
+
+  for (int i = 0; i < max_processes; i++) {
+    blocking_queue_push(&pid_queue, i);
+  }
+
+  snprintf(formatted_message, sizeof(formatted_message), "Process ID queue initialized.");
   logger_write(formatted_message);
 
+  non_blocking_queue_create(&ready_queue);  
+  snprintf(formatted_message, sizeof(formatted_message), "Ready queue initialized.");
+  logger_write(formatted_message);
+  
   blocking_queue_create(&event_queue);  
   snprintf(formatted_message, sizeof(formatted_message), "Event queue initialized.");
   logger_write(formatted_message);
@@ -153,7 +165,8 @@ void simulator_start(int thread_count, int max_processes) {
       return;
     }
   
-    thread_data->thread_id = i;
+    thread_data->thread_id = thread_number;
+    thread_number++;
 
     if (pthread_create(&threads[i], NULL, simulator_routine, thread_data) != 0) {
       snprintf(formatted_message, sizeof(formatted_message), "Error: Unable to create thread ID %d.", i);
@@ -173,6 +186,7 @@ void simulator_start(int thread_count, int max_processes) {
     logger_write(formatted_message);
   }
   thread_counter = thread_count;
+
 }
 
 void simulator_stop() {
@@ -182,16 +196,7 @@ void simulator_stop() {
     logger_write("No threads to wait for. Simulator cleanup complete.");
     return;
   }
-  
-  snprintf(formatted_message, sizeof(formatted_message), "Simulator is waiting for threads to conclude...");
-  logger_write(formatted_message);
 
-  for (int i = 0; i < thread_counter; i++) {
-    blocking_queue_push(&pid_queue, (ProcessIdT)-1);
-    snprintf(formatted_message, sizeof(formatted_message), "Termination signal sent to thread %d.", i);
-    logger_write(formatted_message);
-  }
-  
   for (int i = 0; i < thread_counter; i++) {
     if ((pthread_join(threads[i], NULL)) != 0) {
       snprintf(formatted_message, sizeof(formatted_message), "Error: Unable to join thread %d.", i);
@@ -206,10 +211,37 @@ void simulator_stop() {
   free(process_table);
   blocking_queue_destroy(&pid_queue);
   blocking_queue_destroy(&event_queue);
+  non_blocking_queue_destroy(&ready_queue);
 
   thread_counter = 0;
   
   snprintf(formatted_message, sizeof(formatted_message), "Simulator cleanup complete. All threads have finished and all resources have been released.");
+  logger_write(formatted_message);
+
+}
+
+ProcessIdT simulator_request_id() {
+  char formatted_message[100];
+  unsigned int pid;
+
+  if (blocking_queue_pop(&pid_queue, &pid) != 0) {
+    snprintf(formatted_message, sizeof(formatted_message), "Error: Failed to retrieve process ID from PID queue.");
+    logger_write(formatted_message);
+    return -1;
+  }
+
+  snprintf(formatted_message, sizeof(formatted_message), "Process ID %d retrieved from PID queue.", pid);
+  logger_write(formatted_message);
+
+  return pid;
+}
+
+void simulator_return_id(ProcessIdT pid) {
+  char formatted_message[100];
+  
+  blocking_queue_push(&pid_queue, pid);
+
+  snprintf(formatted_message, sizeof(formatted_message), "Process ID %d returned to PID queue.", pid);
   logger_write(formatted_message);
 }
 
@@ -236,49 +268,15 @@ ProcessIdT simulator_create() {
     logger_write(formatted_message);
     pid_index++;
   }
-  
-  snprintf(formatted_message, sizeof(formatted_message), "pid_index is at %d", pid_index);
-  logger_write(formatted_message);
+
   pthread_mutex_unlock(&pid_mutex);
-  
+
   return pid;
-}
-
-void simulator_return_id(ProcessIdT pid) {
-  char formatted_message[100];
-  
-  pthread_mutex_lock(&pid_mutex);
-
-  snprintf(formatted_message, sizeof(formatted_message), "Locking pid mutex in simulator_return_id.");
-  logger_write(formatted_message);
-
-  if (pid_index <= 0) {
-    logger_write("Error: No PIDs to recycle.");
-    pthread_mutex_unlock(&pid_mutex);
-    return;
-  }
-  
-  snprintf(formatted_message, sizeof(formatted_message), "Index is at %d", pid_index);
-  logger_write(formatted_message);
-
-  snprintf(formatted_message, sizeof(formatted_message), "Recycled PID: %d. Signaling pid_cond in simulator_return_id.", pid);
-  logger_write(formatted_message);
-  pthread_cond_signal(&pid_cond);
-
-  snprintf(formatted_message, sizeof(formatted_message), "Unlocking pid_mutex in simulator_return_id after signaling.");
-  logger_write(formatted_message);
-  pthread_mutex_unlock(&pid_mutex);
 }
 
 ProcessIdT simulator_create_process(EvaluatorCodeT const code) {
   char formatted_message[100];
   ProcessIdT pid = simulator_create();
-
-  if (pid == (ProcessIdT)-1) {
-    snprintf(formatted_message, sizeof(formatted_message), "Error: No available PIDs.");  
-    logger_write(formatted_message);
-    return -1;
-  }
 
   pthread_mutex_lock(&table_mutex);
   snprintf(formatted_message, sizeof(formatted_message), "Locking table mutex in simulator_create_process.");
@@ -300,7 +298,8 @@ ProcessIdT simulator_create_process(EvaluatorCodeT const code) {
 
   pthread_mutex_unlock(&table_mutex);
 
-  blocking_queue_push(&pid_queue, pid);
+  non_blocking_queue_push(&ready_queue, pid);
+  
   snprintf(formatted_message, sizeof(formatted_message), "Process %d entered into the ready queue.", pid);
   logger_write(formatted_message);
 
@@ -346,22 +345,11 @@ void simulator_wait(ProcessIdT pid) {
   process_table[process_index].status = 0;
 
   pthread_mutex_unlock(&table_mutex);
-
 }
 
 void simulator_kill(ProcessIdT pid) {
 }
 
 void simulator_event() {
-  ProcessIdT pid;
-  char formatted_message[100];
-
-  if (blocking_queue_pop(&event_queue, &pid)) {
-    snprintf(formatted_message, sizeof(formatted_message), "Simulator event triggered for Process %d. Moving to ready queue.", pid);
-    logger_write(formatted_message);
-    blocking_queue_push(&pid_queue, pid);
-  } else {
-    snprintf(formatted_message, sizeof(formatted_message), "No processes in the event queue to handle.");
-    logger_write(formatted_message);
-  }
+  
 }
