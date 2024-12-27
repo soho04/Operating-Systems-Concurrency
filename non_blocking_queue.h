@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <assert.h>
 #include "list.h"
+#include <pthread.h>
 
 // Student: Ashim Shreesh Rana ID: 20585789
 
@@ -12,6 +13,9 @@
 typedef struct NonBlockingQueue {
   ListT* list;
   size_t size;
+  int terminated;
+  pthread_mutex_t lock;
+  pthread_cond_t condition;
 } NonBlockingQueueT;
 
 void non_blocking_queue_create(NonBlockingQueueT* queue);

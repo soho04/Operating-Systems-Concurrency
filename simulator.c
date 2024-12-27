@@ -38,6 +38,10 @@ void* simulator_routine(void* arg) {
   while (1) {
     ProcessIdT pid;
 
+    if (non_blocking_queue_length(&ready_queue) == 0) {
+      break;
+    }
+
     non_blocking_queue_pop(&ready_queue, &pid);
 
     if (pid == (ProcessIdT)-1) {
@@ -52,7 +56,7 @@ void* simulator_routine(void* arg) {
     pthread_mutex_lock(&table_mutex);
     snprintf(formatted_message, sizeof(formatted_message), "Locking table mutex in simulator_routine.");
     logger_write(formatted_message);
-    
+
     for (int i = 0; i < process_table_size; i++) {
       if (process_table[i].pid == pid) {
         process_index = i;
@@ -89,8 +93,10 @@ void* simulator_routine(void* arg) {
       snprintf(formatted_message, sizeof(formatted_message), "Process %d timeslice ended. Returning to ready queue.", pid);
       logger_write(formatted_message);
 
-      process_table[process_index].status = 1;
+      process_table[process_index].status = result.PC;
       non_blocking_queue_push(&ready_queue, pid);
+      snprintf(formatted_message, sizeof(formatted_message), "Pushed in time slice end");
+      logger_write(formatted_message);
     }
 
     else if (result.reason == reason_blocked) {
@@ -99,8 +105,10 @@ void* simulator_routine(void* arg) {
 
       blocking_queue_push(&event_queue, pid);
 
-      process_table[process_index].status = 3;
+      process_table[process_index].status = reason_blocked;
     }
+    snprintf(formatted_message, sizeof(formatted_message), "Size of queue is %d", non_blocking_queue_length(&ready_queue));
+    logger_write(formatted_message);
     pthread_mutex_unlock(&table_mutex);
   }
 
@@ -198,6 +206,12 @@ void simulator_stop() {
   }
 
   for (int i = 0; i < thread_counter; i++) {
+    non_blocking_queue_push(&ready_queue, (ProcessIdT)-1);
+    snprintf(formatted_message, sizeof(formatted_message), "Termination signal sent to thread %d.", i);
+    logger_write(formatted_message);
+  }
+
+  for (int i = 0; i < thread_counter; i++) {
     if ((pthread_join(threads[i], NULL)) != 0) {
       snprintf(formatted_message, sizeof(formatted_message), "Error: Unable to join thread %d.", i);
       logger_write(formatted_message);
@@ -254,20 +268,22 @@ ProcessIdT simulator_create() {
   snprintf(formatted_message, sizeof(formatted_message), "Locking pid mutex in simulator_create.");
   logger_write(formatted_message);
 
-  while (pid_index >= max_processes_at_once) {
-    snprintf(formatted_message, sizeof(formatted_message), "PID Pool exhausted. Waiting for PIDs.");
-    logger_write(formatted_message);
-    pthread_cond_wait(&pid_cond, &pid_mutex);
-    snprintf(formatted_message, sizeof(formatted_message), "PID pool has an available PID.");
-    logger_write(formatted_message);
-  }
+  // while (pid_index >= max_processes_at_once) {
+  //   snprintf(formatted_message, sizeof(formatted_message), "PID Pool exhausted. Waiting for PIDs.");
+  //   logger_write(formatted_message);
+  //   pthread_cond_wait(&pid_cond, &pid_mutex);
+  //   snprintf(formatted_message, sizeof(formatted_message), "PID pool has an available PID.");
+  //   logger_write(formatted_message);
+  // }
 
-  if (pid_index < max_processes_at_once) {
-    pid = process_ids[pid_index];
-    snprintf(formatted_message, sizeof(formatted_message), "Allocated PID: %d at index %d", pid, pid_index);
-    logger_write(formatted_message);
-    pid_index++;
-  }
+  // if (pid_index < max_processes_at_once) {
+  //   pid = process_ids[pid_index];
+  //   snprintf(formatted_message, sizeof(formatted_message), "Allocated PID: %d at index %d", pid, pid_index);
+  //   logger_write(formatted_message);
+  //   pid_index++;
+  // }
+
+  blocking_queue_pop(&pid_queue, &pid);
 
   pthread_mutex_unlock(&pid_mutex);
 
@@ -299,6 +315,8 @@ ProcessIdT simulator_create_process(EvaluatorCodeT const code) {
   pthread_mutex_unlock(&table_mutex);
 
   non_blocking_queue_push(&ready_queue, pid);
+  snprintf(formatted_message, sizeof(formatted_message), "Pushed in sim create process");
+  logger_write(formatted_message);
   
   snprintf(formatted_message, sizeof(formatted_message), "Process %d entered into the ready queue.", pid);
   logger_write(formatted_message);
@@ -331,11 +349,13 @@ void simulator_wait(ProcessIdT pid) {
     return;
   }
   
-  while (process_table[process_index].status != 2) {
-    pthread_cond_wait(&process_table[process_index].cond, &table_mutex);
-    snprintf(formatted_message, sizeof(formatted_message), "Process at index %d received signal", process_index);
-    logger_write(formatted_message);
-  }
+  // while (process_table[process_index].status != reason_terminated) {
+  //   snprintf(formatted_message, sizeof(formatted_message), "Stuck at index %d received signal", process_index);
+  //   logger_write(formatted_message);
+  //   pthread_cond_wait(&process_table[process_index].cond, &table_mutex);
+  //   snprintf(formatted_message, sizeof(formatted_message), "Process at index %d received signal", process_index);
+  //   logger_write(formatted_message);
+  // }
 
   snprintf(formatted_message, sizeof(formatted_message), "Process %d has finished. Cleaning up...", pid);
   logger_write(formatted_message);
