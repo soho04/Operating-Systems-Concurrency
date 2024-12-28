@@ -103,15 +103,13 @@ void* simulator_routine(void* arg) {
     }
 
     else if (result.reason == reason_blocked) {
-      snprintf(formatted_message, sizeof(formatted_message), "Process %d has been blocked.----------------------------------------------", pid);
+      snprintf(formatted_message, sizeof(formatted_message), "Process %d has been blocked.", pid);
       logger_write(formatted_message);
 
       blocking_queue_push(&event_queue, pid);
 
       process_table[process_index].status = reason_blocked;
     }
-    snprintf(formatted_message, sizeof(formatted_message), "Size of queue is %d", blocking_queue_length(&ready_queue));
-    logger_write(formatted_message);
     pthread_mutex_unlock(&table_mutex);
   }
 
@@ -352,13 +350,13 @@ void simulator_wait(ProcessIdT pid) {
     return;
   }
   
-  // while (process_table[process_index].status != 2) {
-  //   snprintf(formatted_message, sizeof(formatted_message), "Stuck at index %d received signal", process_index);
-  //   logger_write(formatted_message);
-  //   pthread_cond_wait(&process_table[process_index].cond, &table_mutex);
-  //   snprintf(formatted_message, sizeof(formatted_message), "Process at index %d received signal", process_index);
-  //   logger_write(formatted_message);
-  // }
+  while (process_table[process_index].status != 2) {
+    snprintf(formatted_message, sizeof(formatted_message), "Stuck at index %d received signal------------------------------------------", process_index);
+    logger_write(formatted_message);
+    pthread_cond_wait(&process_table[process_index].cond, &table_mutex);
+    snprintf(formatted_message, sizeof(formatted_message), "Process at index %d received signal", process_index);
+    logger_write(formatted_message);
+  }
 
   snprintf(formatted_message, sizeof(formatted_message), "Process %d has finished. Cleaning up...", pid);
   logger_write(formatted_message);
@@ -374,5 +372,37 @@ void simulator_kill(ProcessIdT pid) {
 }
 
 void simulator_event() {
-  
+  char formatted_message[100];
+  ProcessIdT pid;
+
+  if (!blocking_queue_pop(&event_queue, &pid)) {
+        snprintf(formatted_message, sizeof(formatted_message), "Event queue is empty, no processes to handle.");
+        logger_write(formatted_message);
+        return;
+  }
+
+  pthread_mutex_lock(&table_mutex);
+  int process_index = -1;
+
+  for (int i = 0; i < process_table_size; i++) {
+        if (process_table[i].pid == pid) {
+            process_index = i;
+            break;
+        }
+  }
+
+  if (process_index == -1) {
+        snprintf(formatted_message, sizeof(formatted_message), "Error: Process %d not found in process table during event handling.", pid);
+        logger_write(formatted_message);
+        pthread_mutex_unlock(&table_mutex);
+        return;
+  }
+
+  process_table[process_index].status = 0;
+
+  blocking_queue_push(&ready_queue, pid);  // Corrected: No return value check
+  snprintf(formatted_message, sizeof(formatted_message), "Process %d moved from event queue to ready queue.", pid);
+  logger_write(formatted_message);
+
+  pthread_mutex_unlock(&table_mutex);
 }

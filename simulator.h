@@ -12,6 +12,8 @@ extern int max_processes_at_once;
 
 typedef struct {
   int thread_id;
+  unsigned int iterations;
+  unsigned int batch_size;
 } ThreadArg;
 
 typedef enum ProcessState {
