@@ -329,8 +329,8 @@ void simulator_wait(ProcessIdT pid) {
   char formatted_message[100];
   int process_index = -1;
 
-  snprintf(formatted_message, sizeof(formatted_message), "Waiting for Process %d to finish...", pid);
-  logger_write(formatted_message);
+  // snprintf(formatted_message, sizeof(formatted_message), "Waiting for Process %d to finish...", pid);
+  // logger_write(formatted_message);
 
   pthread_mutex_lock(&table_mutex);
   snprintf(formatted_message, sizeof(formatted_message), "Locking table mutex in simulator_wait.");
@@ -343,27 +343,29 @@ void simulator_wait(ProcessIdT pid) {
     }
   }
 
-  if (process_index == -1) {
-    snprintf(formatted_message, sizeof(formatted_message), "Error: Process %d not found in process table.", pid);
-    logger_write(formatted_message);
-    pthread_mutex_unlock(&table_mutex);
-    return;
-  }
+  // if (process_index == -1) {
+    // snprintf(formatted_message, sizeof(formatted_message), "Error: Process %d not found in process table.", pid);
+    // logger_write(formatted_message);
+  //   pthread_mutex_unlock(&table_mutex);
+  //   return;
+  // }
   
   while (process_table[process_index].status != 2) {
-    snprintf(formatted_message, sizeof(formatted_message), "Stuck at index %d received signal------------------------------------------", process_index);
+    snprintf(formatted_message, sizeof(formatted_message), "Stuck at index %d received signal", process_index);
     logger_write(formatted_message);
     pthread_cond_wait(&process_table[process_index].cond, &table_mutex);
-    snprintf(formatted_message, sizeof(formatted_message), "Process at index %d received signal", process_index);
+    snprintf(formatted_message, sizeof(formatted_message), "Process at index %d received signal.", process_index);
     logger_write(formatted_message);
   }
 
-  snprintf(formatted_message, sizeof(formatted_message), "Process %d has finished. Cleaning up...", pid);
-  logger_write(formatted_message);
+  pthread_cond_signal(&process_table[process_index].cond);
 
-  simulator_return_id(process_table[process_index].pid);
-  process_table[process_index].pid = -1;
-  process_table[process_index].status = 0;
+  // snprintf(formatted_message, sizeof(formatted_message), "Process %d has finished. Cleaning up...", pid);
+  // logger_write(formatted_message);
+
+  // simulator_return_id(process_table[process_index].pid);
+  // process_table[process_index].pid = -1;
+  // process_table[process_index].status = 0;
 
   pthread_mutex_unlock(&table_mutex);
 }

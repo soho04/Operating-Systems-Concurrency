@@ -121,7 +121,7 @@ void* blocking_routine(void* arg) {
 				snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Waiting for process PID %d to finish.", thread_id, pids[k]);
 				logger_write(formatted_message);
 
-				simulator_wait(pids[k]);
+				// simulator_wait(pids[k]);
 
 				snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Process PID %d has finished.", thread_id, pids[k]);
 				logger_write(formatted_message);
@@ -212,14 +212,35 @@ void environment_start(unsigned int thread_count, unsigned int iterations, unsig
 
 
 void environment_stop() {
-	char formatted_message[100];
+	char formatted_message[200];
+
+	snprintf(formatted_message, sizeof(formatted_message), 
+         "thread_counter: %u, blocking_thread_counter: %u--------------------------------------------------------------------------------", thread_counter, blocking_thread_counter);
+	logger_write(formatted_message);
 
 	if (!threads) {
 		snprintf(formatted_message, sizeof(formatted_message), "No threads to clean up.");
 		logger_write(formatted_message);
-		return;
 	}
-	
+	if (!blocking_threads) {
+    	snprintf(formatted_message, sizeof(formatted_message), "Error: blocking_threads array is NULL.");
+    	logger_write(formatted_message);
+	}
+
+	snprintf(formatted_message, sizeof(formatted_message), "Threads in thread array = %u Threads in blocking threads array = %u", thread_counter, blocking_thread_counter);
+	logger_write(formatted_message);
+
+	for (unsigned int i = 0; i < thread_counter; i++) {
+		snprintf(formatted_message, sizeof(formatted_message), "Threads in Thread array %d------------------------", i);
+		logger_write(formatted_message);
+	}
+
+	for (unsigned int i = 0; i < blocking_thread_counter; i++) {
+		snprintf(formatted_message, sizeof(formatted_message), "Threads in Blocking Thread array %d--------------------------", i);
+		logger_write(formatted_message);
+	}
+
+
 	for (unsigned int i = 0; i < thread_counter; i++) {
 		snprintf(formatted_message, sizeof(formatted_message), "Joining thread %d.", i);
 		logger_write(formatted_message);
@@ -228,20 +249,20 @@ void environment_stop() {
 			snprintf(formatted_message, sizeof(formatted_message), "Error joining thread %d", i);
 			logger_write(formatted_message);
 		} else {
-			snprintf(formatted_message, sizeof(formatted_message), "Thread %d has finished.", i);
+			snprintf(formatted_message, sizeof(formatted_message), "Thread %d has finished has finished in environment stop - non-blocking thread.", i);
 			logger_write(formatted_message);
 		}
 	}
 
 	for (unsigned int i = 0; i < blocking_thread_counter; i++) {
-		snprintf(formatted_message, sizeof(formatted_message), "Joining thread %d.", i);
+		snprintf(formatted_message, sizeof(formatted_message), "Joining blocking thread %d. ", i);
 		logger_write(formatted_message);
 		
 		if (pthread_join(blocking_threads[i], NULL) != 0) {
 			snprintf(formatted_message, sizeof(formatted_message), "Error joining thread %d", i);
 			logger_write(formatted_message);
 		} else {
-			snprintf(formatted_message, sizeof(formatted_message), "Thread %d has finished.", i);
+			snprintf(formatted_message, sizeof(formatted_message), "Thread %d has finished in environment stop - blocking", i);
 			logger_write(formatted_message);
 		}
 	}
