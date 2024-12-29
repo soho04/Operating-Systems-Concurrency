@@ -1,7 +1,7 @@
 #ifndef _SIMULATOR_H_
 #define _SIMULATOR_H_
 #include <pthread.h>
-
+#include <semaphore.h>
 #include "evaluator.h"
 
 typedef unsigned int ProcessIdT;
@@ -25,9 +25,10 @@ typedef enum ProcessState {
 } ProcessStateT;
 
 typedef struct {
-  ProcessIdT pid;
-  int status;
+  ProcessStateT status;
+  int PC;
   EvaluatorCodeT code;
+  pthread_mutex_t mutex; 
   pthread_cond_t cond;
 } Process;
 
