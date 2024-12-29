@@ -14,124 +14,122 @@ static unsigned int thread_counter;
 static unsigned int blocking_thread_counter;
 
 void* terminating_routine(void* arg) {
-    ThreadArg* thread_data = (ThreadArg*)arg;
-    int thread_id = thread_data->thread_id;
-    unsigned int iterations = thread_data->iterations;
-    unsigned int batch_size = thread_data->batch_size;
+    // ThreadArg* thread_data = (ThreadArg*)arg;
+    // int thread_id = thread_data->thread_id;
+    // unsigned int iterations = thread_data->iterations;
+    // unsigned int batch_size = thread_data->batch_size;
 
-	char formatted_message[100];
+	// char formatted_message[100];
 
-	free(arg);
-	snprintf(formatted_message, sizeof(formatted_message), "Thread %d is running.\n", thread_id);
-	logger_write(formatted_message);
+	// free(arg);
+	// snprintf(formatted_message, sizeof(formatted_message), "Thread %d is running.\n", thread_id);
+	// logger_write(formatted_message);
 
-	for (unsigned int i = 0; i < iterations; i++) {
-		snprintf(formatted_message, sizeof(formatted_message), "Thread %d has started iteration %d.\n", thread_id, i+1);
-		logger_write(formatted_message);
+	// for (unsigned int i = 0; i < iterations; i++) {
+	// 	snprintf(formatted_message, sizeof(formatted_message), "Thread %d has started iteration %d.\n", thread_id, i+1);
+	// 	logger_write(formatted_message);
 
-		ProcessIdT pids[batch_size];
+	// 	ProcessIdT pids[batch_size];
 		
-		for (unsigned int j = 0; j < batch_size; j++) {
-			EvaluatorCodeT code = evaluator_terminates_after(5);
+	// 	for (unsigned int j = 0; j < batch_size; j++) {
+	// 		EvaluatorCodeT code = evaluator_terminates_after(5);
 
-			pids[j] = simulator_create_process(code);
+	// 		pids[j] = simulator_create_process(code);
 
-			if (pids[j] == (ProcessIdT)-1) {
-                snprintf(formatted_message, sizeof(formatted_message), "Thread %d received termination signal. Exiting loop.\n", thread_id);
-                logger_write(formatted_message);
-                return NULL; 
-            }
+	// 		if (pids[j] == (ProcessIdT)-1) {
+    //             snprintf(formatted_message, sizeof(formatted_message), "Thread %d received termination signal. Exiting loop.\n", thread_id);
+    //             logger_write(formatted_message);
+    //             return NULL; 
+    //         }
 			
-			if (pids[j] != (ProcessIdT)-1) {
-				snprintf(formatted_message, sizeof(formatted_message), "Thread %d created process with PID %d.\n", thread_id, pids[j]);
-				logger_write(formatted_message);
-			} else {
-				snprintf(formatted_message, sizeof(formatted_message), "Thread %d failed to create process.\n", thread_id);
-				logger_write(formatted_message);
-				pids[j] = (ProcessIdT)-1;
-			}
-		}
+	// 		if (pids[j] != (ProcessIdT)-1) {
+	// 			snprintf(formatted_message, sizeof(formatted_message), "Thread %d created process with PID %d.\n", thread_id, pids[j]);
+	// 			logger_write(formatted_message);
+	// 		} else {
+	// 			snprintf(formatted_message, sizeof(formatted_message), "Thread %d failed to create process.\n", thread_id);
+	// 			logger_write(formatted_message);
+	// 			pids[j] = (ProcessIdT)-1;
+	// 		}
+	// 	}
 
-		for (unsigned int k = 0; k < batch_size; k++) {
-			snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Checking if PID %d is finished.", thread_id, pids[k]);
-    		logger_write(formatted_message);
+	// 	for (unsigned int k = 0; k < batch_size; k++) {
+	// 		snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Checking if PID %d is finished.", thread_id, pids[k]);
+    // 		logger_write(formatted_message);
 			
-			if (pids[k] != (ProcessIdT)-1) {
-				snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Waiting for process PID %d to finish.", thread_id, pids[k]);
-				logger_write(formatted_message);
+	// 		if (pids[k] != (ProcessIdT)-1) {
+	// 			snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Waiting for process PID %d to finish.", thread_id, pids[k]);
+	// 			logger_write(formatted_message);
 
-				simulator_wait(pids[k]);
+	// 			simulator_wait(pids[k]);
 
-				snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Process PID %d has finished.", thread_id, pids[k]);
-				logger_write(formatted_message);
-			}
-		}
+	// 			snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Process PID %d has finished.", thread_id, pids[k]);
+	// 			logger_write(formatted_message);
+	// 		}
+	// 	}
 
-		snprintf(formatted_message, sizeof(formatted_message), "Thread %d completed iteration %d.\n", thread_id, i+1);
-		logger_write(formatted_message);
-	}
+	// }
 
-	snprintf(formatted_message, sizeof(formatted_message), "Thread %d is terminating.\n", thread_id);
-	logger_write(formatted_message);
+	// snprintf(formatted_message, sizeof(formatted_message), "Thread %d is terminating.\n", thread_id);
+	// logger_write(formatted_message);
 
-	return NULL;
+	// return NULL;
 
 }
 
 void* blocking_routine(void* arg) {
-	ThreadArg* thread_data2 = (ThreadArg*)arg;
-    int thread_id = thread_data2->thread_id;
-    unsigned int iterations = thread_data2->iterations;
-    unsigned int batch_size = thread_data2->batch_size;
+	// ThreadArg* thread_data2 = (ThreadArg*)arg;
+    // int thread_id = thread_data2->thread_id;
+    // unsigned int iterations = thread_data2->iterations;
+    // unsigned int batch_size = thread_data2->batch_size;
 
-	char formatted_message[100];
+	// char formatted_message[100];
 
-	for (unsigned int i = 0; i < iterations; i++) {
-		snprintf(formatted_message, sizeof(formatted_message), "Thread %d has started blocking routine iteration %d.\n", thread_id, i+1);
-		logger_write(formatted_message);
+	// for (unsigned int i = 0; i < iterations; i++) {
+	// 	snprintf(formatted_message, sizeof(formatted_message), "Thread %d has started blocking routine iteration %d.\n", thread_id, i+1);
+	// 	logger_write(formatted_message);
 
-		ProcessIdT pids[batch_size];
+	// 	ProcessIdT pids[batch_size];
 
-		for (unsigned int j = 0; j < batch_size; j++) {
-			EvaluatorCodeT code = evaluator_blocking_terminates_after(5);
+	// 	for (unsigned int j = 0; j < batch_size; j++) {
+	// 		EvaluatorCodeT code = evaluator_blocking_terminates_after(5);
 
-			pids[j] = simulator_create_process(code);
+	// 		pids[j] = simulator_create_process(code);
 
-			if (pids[j] == (ProcessIdT)-1) {
-                snprintf(formatted_message, sizeof(formatted_message), "Thread %d received termination signal. Exiting loop.\n", thread_id);
-                logger_write(formatted_message);
-                return NULL; 
-            }
+	// 		if (pids[j] == (ProcessIdT)-1) {
+    //             snprintf(formatted_message, sizeof(formatted_message), "Thread %d received termination signal. Exiting loop.\n", thread_id);
+    //             logger_write(formatted_message);
+    //             return NULL; 
+    //         }
 			
-			if (pids[j] != (ProcessIdT)-1) {
-				snprintf(formatted_message, sizeof(formatted_message), "Thread %d created process with PID %d.\n", thread_id, pids[j]);
-				logger_write(formatted_message);
-			} else {
-				snprintf(formatted_message, sizeof(formatted_message), "Thread %d failed to create process.\n", thread_id);
-				logger_write(formatted_message);
-				pids[j] = (ProcessIdT)-1;
-			}
-		}
+	// 		if (pids[j] != (ProcessIdT)-1) {
+	// 			snprintf(formatted_message, sizeof(formatted_message), "Thread %d created process with PID %d.\n", thread_id, pids[j]);
+	// 			logger_write(formatted_message);
+	// 		} else {
+	// 			snprintf(formatted_message, sizeof(formatted_message), "Thread %d failed to create process.\n", thread_id);
+	// 			logger_write(formatted_message);
+	// 			pids[j] = (ProcessIdT)-1;
+	// 		}
+	// 	}
 
-		for (unsigned int k = 0; k < batch_size; k++) {
-			snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Checking if PID %d is finished.", thread_id, pids[k]);
-    		logger_write(formatted_message);
+	// 	for (unsigned int k = 0; k < batch_size; k++) {
+	// 		snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Checking if PID %d is finished.", thread_id, pids[k]);
+    // 		logger_write(formatted_message);
 			
-			if (pids[k] != (ProcessIdT)-1) {
-				snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Waiting for process PID %d to finish.", thread_id, pids[k]);
-				logger_write(formatted_message);
+	// 		if (pids[k] != (ProcessIdT)-1) {
+	// 			snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Waiting for process PID %d to finish.", thread_id, pids[k]);
+	// 			logger_write(formatted_message);
 
-				// simulator_wait(pids[k]);
+	// 			// simulator_wait(pids[k]);
 
-				snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Process PID %d has finished.", thread_id, pids[k]);
-				logger_write(formatted_message);
-			}
-		}
-	}
+	// 			snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Process PID %d has finished.", thread_id, pids[k]);
+	// 			logger_write(formatted_message);
+	// 		}
+	// 	}
+	// }
 
-	snprintf(formatted_message, sizeof(formatted_message), "Blocking thread %d is terminating.\n", thread_id);
-	logger_write(formatted_message);
-	return NULL;
+	// snprintf(formatted_message, sizeof(formatted_message), "Blocking thread %d is terminating.\n", thread_id);
+	// logger_write(formatted_message);
+	// return NULL;
 }
 
 
