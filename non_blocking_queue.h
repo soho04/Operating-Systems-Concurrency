@@ -15,7 +15,6 @@ typedef struct NonBlockingQueue {
   size_t size;
   int terminated;
   pthread_mutex_t lock;
-  pthread_cond_t condition;
 } NonBlockingQueueT;
 
 void non_blocking_queue_create(NonBlockingQueueT* queue);

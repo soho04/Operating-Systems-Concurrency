@@ -10,7 +10,6 @@ typedef struct BlockingQueue {
   size_t size;
   int terminated;
   pthread_mutex_t lock;
-  pthread_cond_t condition;
 } BlockingQueueT;
 
 void blocking_queue_create(BlockingQueueT* queue);

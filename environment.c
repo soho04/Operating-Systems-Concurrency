@@ -14,27 +14,27 @@ static unsigned int thread_counter = 0;
 static unsigned int blocking_thread_counter;
 
 void* terminating_routine(void* arg) {
-    // ThreadArg* thread_data = (ThreadArg*)arg;
-    // int thread_id = thread_data->thread_id;
-    // unsigned int iterations = thread_data->iterations;
-    // unsigned int batch_size = thread_data->batch_size;
+    ThreadArg* thread_data = (ThreadArg*)arg;
+    int thread_id = thread_data->thread_id;
+    unsigned int iterations = thread_data->iterations;
+    unsigned int batch_size = thread_data->batch_size;
 
-	// char formatted_message[100];
+	char formatted_message[100];
 
-	// for (unsigned int i = 0; i < iterations; i++) {
+	for (unsigned int i = 0; i < iterations; i++) {
 
-	// 	for (unsigned int j = 0; j < batch_size; j++) {
+		for (unsigned int j = 0; j < batch_size; j++) {
 	
-	// 		EvaluatorCodeT code = evaluator_terminates_after(5);
+			EvaluatorCodeT code = evaluator_terminates_after(5);
 
-	// 		ProcessIdT pid = simulator_create_process(code);
+			unsigned int pid = simulator_create_process(code);
 
-	// 		simulator_wait(pid);
-	// 	}
+			simulator_wait(pid);
+		}
 
-	// }
+	}
 
-	// return NULL;
+	return NULL;
 }
 
 void* blocking_routine(void* arg) {
@@ -44,36 +44,36 @@ void* blocking_routine(void* arg) {
 
 
 void environment_start(unsigned int thread_count, unsigned int iterations, unsigned int batch_size) {
-	// char formatted_message[100];
+	char formatted_message[100];
 
 
-	// for (int i = 0; i < thread_count; i++){
-	// 	ThreadArg* thread_data = (ThreadArg*)malloc(sizeof(ThreadArg));
+	for (int i = 0; i < thread_count; i++){
+		ThreadArg* thread_data = (ThreadArg*)malloc(sizeof(ThreadArg));
 
-	// 	thread_data->thread_id = thread_counter;
-	// 	thread_data->iterations = iterations;
-	// 	thread_data->batch_size = batch_size;
+		thread_data->thread_id = thread_counter;
+		thread_data->iterations = iterations;
+		thread_data->batch_size = batch_size;
 
-	// 	pthread_create(&environment_threads[i], NULL, terminating_routine, thread_data);
-	// 	thread_counter++;
-	// }
+		pthread_create(&environment_threads[i], NULL, terminating_routine, thread_data);
+		thread_counter++;
+	}
 
-	// snprintf(formatted_message, sizeof(formatted_message), "Environment started.");
-	// logger_write(formatted_message);	
+	snprintf(formatted_message, sizeof(formatted_message), "Environment started.");
+	logger_write(formatted_message);	
 
 }
 
 
 
 void environment_stop() {
-	// char formatted_message[100];
+	char formatted_message[100];
 
-	// for (unsigned int i = 0; i < thread_counter; i++) {
-	// 	pthread_join(environment_threads[i], NULL);
-	// 	snprintf(formatted_message, sizeof(formatted_message), "Joined thread %d in environment.", i);
-    //     logger_write(formatted_message);
-	// }
+	for (unsigned int i = 0; i < thread_counter; i++) {
+		pthread_join(environment_threads[i], NULL);
+		snprintf(formatted_message, sizeof(formatted_message), "Joined thread %d in environment.", i);
+        logger_write(formatted_message);
+	}
 
-	// snprintf(formatted_message, sizeof(formatted_message), "Environment cleanup complete. All threads have finished and all resources have been released.");
-	// logger_write(formatted_message);
+	snprintf(formatted_message, sizeof(formatted_message), "Environment cleanup complete. All threads have finished and all resources have been released.");
+	logger_write(formatted_message);
 }

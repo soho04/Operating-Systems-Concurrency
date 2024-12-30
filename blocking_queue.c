@@ -1,6 +1,7 @@
 #include "blocking_queue.h"
 #include "utilities.h"
 #include <stdio.h>
+#include <unistd.h>
 
 
 void blocking_queue_terminate(BlockingQueueT* queue) {
@@ -9,7 +10,6 @@ void blocking_queue_terminate(BlockingQueueT* queue) {
 
   pthread_mutex_lock(&queue->lock);
   queue->terminated = 1;
-  pthread_cond_broadcast(&queue->condition);
   pthread_mutex_unlock(&queue->lock);
 }
 
@@ -21,7 +21,6 @@ void blocking_queue_create(BlockingQueueT* queue) {
   queue->size = 0;
   queue->terminated = 0;
   pthread_mutex_init(&queue->lock, NULL);
-  pthread_cond_init(&queue->condition, NULL);
 }
 
 void blocking_queue_destroy(BlockingQueueT* queue) {
@@ -35,7 +34,6 @@ void blocking_queue_destroy(BlockingQueueT* queue) {
   pthread_mutex_unlock(&queue->lock);
 
   pthread_mutex_destroy(&queue->lock);
-  pthread_cond_destroy(&queue->condition);
 }
 
 void blocking_queue_push(BlockingQueueT* queue, unsigned int value) {
@@ -53,8 +51,6 @@ void blocking_queue_push(BlockingQueueT* queue, unsigned int value) {
   list_append(queue->list, value);
   queue->size++;
 
-  pthread_cond_signal(&queue->condition);
-
   pthread_mutex_unlock(&queue->lock);
 }
 
@@ -62,22 +58,26 @@ int blocking_queue_pop(BlockingQueueT* queue, unsigned int* value) {
   
   assert(queue);
 
-  pthread_mutex_lock(&queue->lock);
+  while (1) {
+    pthread_mutex_lock(&queue->lock);
 
-  while (queue->size == 0 && !queue->terminated) {
-    pthread_cond_wait(&queue->condition, &queue->lock);
-  }
+    if (queue->size > 0) {
+      *value = list_pop_front(queue->list);
+      queue->size--;
 
-  if (queue->terminated && queue->size == 0) {
+      pthread_mutex_unlock(&queue->lock);
+      return 0;
+    }
+
+    if (queue->terminated && queue->size == 0) {
+      pthread_mutex_unlock(&queue->lock);
+      return 1;
+    }
+
     pthread_mutex_unlock(&queue->lock);
-    return 1;
+
+    usleep(1000);
   }
-
-  *value = list_pop_front(queue->list);
-  queue->size--;
-
-  pthread_mutex_unlock(&queue->lock);
-  return 0;
 }
 
 int blocking_queue_empty(BlockingQueueT* queue) {

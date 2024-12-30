@@ -14,9 +14,11 @@ typedef unsigned int ProcessIdT;
 
 int max_processes_at_once;
 
+int sim_running;
+
 BlockingQueueT pid_queue;
 BlockingQueueT event_queue;
-BlockingQueueT ready_queue;
+NonBlockingQueueT ready_queue;
 
 Process *process_table;
 
@@ -24,48 +26,61 @@ void* simulator_routine(void* arg) {
   ThreadArg* thread_data = (ThreadArg*)arg;
   char formatted_message[100];
 
+  snprintf(formatted_message, sizeof(formatted_message), "Thread %d has started\n", thread_data->thread_id);
+  logger_write(formatted_message);
+
   while (1) {
-    ProcessIdT pid;
     
-    blocking_queue_pop(&ready_queue, &pid);
+    unsigned int pid;
 
-    snprintf(formatted_message, sizeof(formatted_message), "Thread %d evaluating Process ID %u----------------", thread_data->thread_id, pid);
-    logger_write(formatted_message);
+    if (sim_running == 0) {
+      snprintf(formatted_message, sizeof(formatted_message), "Simulator is stopping. Exiting");
+      logger_write(formatted_message);
+      break;
+    }
 
-    if (pid == (ProcessIdT)-1) {
-      snprintf(formatted_message, sizeof(formatted_message), "Thread %d exiting.", thread_data->thread_id);
+    if (non_blocking_queue_pop(&ready_queue, &pid) != 0) {
+      sched_yield();
+      continue;
+    }
+
+    if (pid == (unsigned int)-1) {
+      snprintf(formatted_message, sizeof(formatted_message), "Thread %d termination\n", thread_data->thread_id);
       logger_write(formatted_message);
       break;
     }
 
     pthread_mutex_lock(&process_table[pid].mutex);
+
+    if (process_table[pid].status != ready) {
+      pthread_mutex_unlock(&process_table[pid].mutex);
+      continue;
+    }
+
     EvaluatorCodeT code = process_table[pid].code;
     unsigned int PC = process_table[pid].PC;
-    pthread_mutex_unlock(&process_table[pid].mutex);
-
     EvaluatorResultT result = evaluator_evaluate(code, PC);
 
+    process_table[pid].status = running;
+    process_table[pid].PC = result.PC;
+
     if (result.reason == reason_terminated) {
-      
-      process_table[pid].status = terminated;
-      pthread_cond_signal(&process_table[pid].cond);
-      snprintf(formatted_message, sizeof(formatted_message), "Process %u terminated.----------------------", pid);
+      snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Process %u terminated--------------------", thread_data->thread_id, pid);
       logger_write(formatted_message);
+      process_table[pid].status = terminated;
 
     }
 
     else if (result.reason == reason_timeslice_ended) {
-      snprintf(formatted_message, sizeof(formatted_message), "Process %u time slice ended----------------------", pid);
+      snprintf(formatted_message, sizeof(formatted_message), "Thread %d: Process %u timeslice ended", thread_data->thread_id, pid);
       logger_write(formatted_message);
-      
-      process_table[pid].PC = result.PC;
-      blocking_queue_push(&ready_queue, pid);
-  
+      process_table[pid].status = ready;
+
+      non_blocking_queue_push(&ready_queue, pid);
     }
 
-    // else if (result.reason == reason_blocked) {
-    //   process_table[pid].status = blocked;
-    // }
+    pthread_mutex_unlock(&process_table[pid].mutex);
+
   }
 }
 
@@ -73,6 +88,7 @@ void simulator_start(int thread_count, int max_processes) {
   char formatted_message[100];
 
   max_processes_at_once = max_processes;
+  sim_running = 1;
 
   for (int i = 0; i < thread_count; i++) {
     ThreadArg* thread_data = malloc(sizeof(ThreadArg));
@@ -91,12 +107,19 @@ void simulator_start(int thread_count, int max_processes) {
   }
 
   process_table = (Process*)malloc(max_processes * sizeof(Process));
-  blocking_queue_create(&ready_queue);
+  non_blocking_queue_create(&ready_queue);
 
 }
 
 void simulator_stop() {
   char formatted_message[100];
+  
+  ready_queue.terminated = 1;
+  sim_running = 0;
+
+  for (unsigned int i = 0; i < thread_counter; i++) {
+    non_blocking_queue_push(&ready_queue, (unsigned int)-1);
+  }
 
   snprintf(formatted_message, sizeof(formatted_message), "Number of threads in simulator %d.", thread_counter);
   logger_write(formatted_message);
@@ -109,7 +132,7 @@ void simulator_stop() {
 
   free(process_table);
   blocking_queue_destroy(&pid_queue);
-  blocking_queue_destroy(&ready_queue);
+  non_blocking_queue_destroy(&ready_queue);
 
   snprintf(formatted_message, sizeof(formatted_message), "Simulator cleanup complete. All threads have finished and all resources have been released.");
   logger_write(formatted_message);
@@ -134,42 +157,56 @@ ProcessIdT simulator_create_process(EvaluatorCodeT const code) {
   char formatted_message[100];
 
 
-  ProcessIdT pid = simulator_request_id();
+  unsigned int pid = simulator_request_id();
 
   process_table[pid].code = code;
   pthread_mutex_init(&process_table[pid].mutex, NULL);
   process_table[pid].PC = 0;
   process_table[pid].status = ready;
 
-  blocking_queue_push(&ready_queue, pid);
-  snprintf(formatted_message, sizeof(formatted_message), "Pushed pid %u to ready queue.", pid);
+  non_blocking_queue_push(&ready_queue, pid);
+  
+  snprintf(formatted_message, sizeof(formatted_message), "Pushed %u to ready queue", pid);
   logger_write(formatted_message);
+
   return pid;
 
 }
 
 void simulator_wait(ProcessIdT pid) {
-  // char formatted_message[100];
+  char formatted_message[100];
 
-  // snprintf(formatted_message, sizeof(formatted_message), "Waiting for Process ID %u", pid);
-  // logger_write(formatted_message);
-  
-  // while (process_table[pid].status != terminated) {
-  //   snprintf(formatted_message, sizeof(formatted_message), "Waiting for process %u.", pid);
-  //   logger_write(formatted_message);
-  //   pthread_cond_wait(&process_table[pid].cond, &process_table[pid].mutex);
-  // }
-  
-  // process_table[pid].status = unallocated;
-  // process_table[pid].PC = 0;
-  // process_table[pid].code = (EvaluatorCodeT){0};
+  snprintf(formatted_message, sizeof(formatted_message), "Waiting for Process ID %u\n", pid);
+  logger_write(formatted_message);
 
-  // pthread_mutex_destroy(&process_table[pid].mutex);
+  while (sim_running) {
+    pthread_mutex_lock(&process_table[pid].mutex);
 
-  // simulator_return_id(pid);
+    if (process_table[pid].status == terminated) {
+      process_table[pid].status = unallocated;
+      process_table[pid].PC = 0;
+      pthread_mutex_unlock(&process_table[pid].mutex);
 
-  // snprintf(formatted_message, sizeof(formatted_message), "Process ID %u cleanup complete and recycled", pid);
-  // logger_write(formatted_message);
+      simulator_return_id(pid);
+
+      snprintf(formatted_message, sizeof(formatted_message), "Process ID %u cleanup complete\n", pid);
+      logger_write(formatted_message);
+      return;
+    }
+
+    pthread_mutex_unlock(&process_table[pid].mutex);
+
+    if (sim_running == 0) {
+      snprintf(formatted_message, sizeof(formatted_message), "simulator_wait: Exiting due to simulation stop for Process ID %u\n", pid);
+      logger_write(formatted_message);
+      break;
+    }
+
+    usleep(1000);
+
+  }
+
+
 
 }
 
