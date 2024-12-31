@@ -8,9 +8,11 @@ void non_blocking_queue_create(NonBlockingQueueT* queue) {
   assert(queue);
 
   pthread_mutex_init(&queue->lock, NULL); 
- 
+
+  pthread_mutex_lock(&queue->lock);
   queue->list = list_create();
   queue->size = 0;
+  pthread_mutex_unlock(&queue->lock);
 }
 
 void non_blocking_queue_destroy(NonBlockingQueueT* queue) {

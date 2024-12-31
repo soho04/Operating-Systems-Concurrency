@@ -2,6 +2,7 @@
 #include "utilities.h"
 #include <stdio.h>
 #include <unistd.h>
+#include "logger.h"
 
 
 void blocking_queue_terminate(BlockingQueueT* queue) {
@@ -17,10 +18,13 @@ void blocking_queue_create(BlockingQueueT* queue) {
   
   assert(queue);
 
+  pthread_mutex_init(&queue->lock, NULL);
+
+  pthread_mutex_lock(&queue->lock);
   queue->list = list_create();
   queue->size = 0;
   queue->terminated = 0;
-  pthread_mutex_init(&queue->lock, NULL);
+  pthread_mutex_unlock(&queue->lock);
 }
 
 void blocking_queue_destroy(BlockingQueueT* queue) {
@@ -55,7 +59,7 @@ void blocking_queue_push(BlockingQueueT* queue, unsigned int value) {
 }
 
 int blocking_queue_pop(BlockingQueueT* queue, unsigned int* value) {
-  
+  char formatted_message[100];
   assert(queue);
 
   while (1) {
@@ -69,14 +73,15 @@ int blocking_queue_pop(BlockingQueueT* queue, unsigned int* value) {
       return 0;
     }
 
-    if (queue->terminated && queue->size == 0) {
+    if (queue->terminated) {
       pthread_mutex_unlock(&queue->lock);
+      snprintf(formatted_message, sizeof(formatted_message), "Termination signal received");
+      logger_write(formatted_message);
       return 1;
     }
 
     pthread_mutex_unlock(&queue->lock);
 
-    usleep(1000);
   }
 }
 
