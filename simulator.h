@@ -3,12 +3,15 @@
 #include <pthread.h>
 #include <semaphore.h>
 #include "evaluator.h"
+#include "blocking_queue.h"
 
 typedef unsigned int ProcessIdT;
 
 extern ProcessIdT *process_ids;
 extern int pid_index;
 extern int max_processes_at_once;
+
+extern BlockingQueueT event_queue;
 
 typedef struct {
   int thread_id;

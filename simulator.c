@@ -240,21 +240,10 @@ void simulator_kill(ProcessIdT pid) {
 
 void simulator_event() {
   char formatted_message[100];
+
   unsigned int pid;
 
-  pthread_mutex_lock(&sim_mutex);
-  int local_running = sim_running;
-  pthread_mutex_unlock(&sim_mutex);
-
-  snprintf(formatted_message, sizeof(formatted_message), "Blocking queue length %d.", blocking_queue_length(&event_queue));
-  // logger_write(formatted_message);
-
-  if (local_running == 0) {
-    snprintf(formatted_message, sizeof(formatted_message), "Simulator event handling stopped due to simulation termination.");
-    logger_write(formatted_message);
-  }
-
-  else if (blocking_queue_pop(&event_queue, &pid) == 0) {
+  if (blocking_queue_pop(&event_queue, &pid) == 0) {
 
     pthread_mutex_lock(&process_table[pid].mutex);
 
@@ -269,5 +258,7 @@ void simulator_event() {
     pthread_mutex_unlock(&process_table[pid].mutex);
 
   } 
+
+
 
 }

@@ -42,19 +42,16 @@ void* blocking_routine(void* arg) {
     unsigned int iterations = thread_data->iterations;
     unsigned int batch_size = thread_data->batch_size;
 
-	for (unsigned int i = 0; i < iterations; i++) {
-		for (unsigned int j = 0; j < batch_size; j++) {
-			
+	for (int i = 0; i < iterations; i++) {
+		for (int j = 0; j < batch_size; j++) {
+
 			EvaluatorCodeT code = evaluator_blocking_terminates_after(5);
-			
+
 			unsigned int pid = simulator_create_process(code);
 
 			simulator_wait(pid);
 		}
 	}
-
-	free(thread_data);
-	return NULL;
 
 }
 
@@ -103,5 +100,5 @@ void environment_stop() {
 	}
 
 	snprintf(formatted_message, sizeof(formatted_message), "Environment cleanup complete. All threads have finished and all resources have been released.");
-	// logger_write(formatted_message);
+	logger_write(formatted_message);
 }
