@@ -62,6 +62,10 @@ void* simulator_routine(void* arg) {
       continue;
     }
 
+    if (process_table[pid].terminated) {
+      process_table[pid].status = terminated;
+    }
+    
     EvaluatorCodeT code = process_table[pid].code;
     unsigned int PC = process_table[pid].PC;
     EvaluatorResultT result = evaluator_evaluate(code, PC);
@@ -190,6 +194,7 @@ ProcessIdT simulator_create_process(EvaluatorCodeT const code) {
   pthread_mutex_init(&process_table[pid].mutex, NULL);
   process_table[pid].PC = 0;
   process_table[pid].status = ready;
+  process_table[pid].terminated = 0;
 
   non_blocking_queue_push(&ready_queue, pid);
   
@@ -206,15 +211,32 @@ void simulator_wait(ProcessIdT pid) {
   snprintf(formatted_message, sizeof(formatted_message), "Waiting for Process ID %u\n", pid);
   // logger_write(formatted_message);
 
-  while (sim_running) {
+  while (1) {
+   
+    pthread_mutex_lock(&sim_mutex);
+    int local_running = sim_running;
+    pthread_mutex_unlock(&sim_mutex);
+
+    if (local_running == 0) {
+      snprintf(formatted_message, sizeof(formatted_message), "simulator_wait: Exiting due to simulation stop for Process ID %u\n", pid);
+      logger_write(formatted_message);
+      break;
+    }
+
     pthread_mutex_lock(&process_table[pid].mutex);
 
     if (process_table[pid].status == terminated) {
+
       process_table[pid].status = unallocated;
       process_table[pid].PC = 0;
       pthread_mutex_unlock(&process_table[pid].mutex);
 
       simulator_return_id(pid);
+
+      if (process_table[pid].terminated == 1){
+        snprintf(formatted_message, sizeof(formatted_message), "Process %u has been killed", pid);
+        logger_write(formatted_message);
+      }
 
       snprintf(formatted_message, sizeof(formatted_message), "Process ID %u cleanup complete\n", pid);
       // logger_write(formatted_message);
@@ -223,12 +245,6 @@ void simulator_wait(ProcessIdT pid) {
 
     pthread_mutex_unlock(&process_table[pid].mutex);
 
-    if (sim_running == 0) {
-      snprintf(formatted_message, sizeof(formatted_message), "simulator_wait: Exiting due to simulation stop for Process ID %u\n", pid);
-      // logger_write(formatted_message);
-      break;
-    }
-
     usleep(1000);
 
   }
@@ -236,6 +252,16 @@ void simulator_wait(ProcessIdT pid) {
 }
 
 void simulator_kill(ProcessIdT pid) {
+  char formatted_message[100];
+  unsigned int pid_placeholder;
+
+  pthread_mutex_lock(&process_table[pid].mutex);
+
+  process_table[pid].terminated = 1;
+  process_table[pid].status = terminated;
+
+  pthread_mutex_unlock(&process_table[pid].mutex);
+
 }
 
 void simulator_event() {

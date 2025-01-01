@@ -32,6 +32,7 @@ typedef struct {
   int PC;
   EvaluatorCodeT code;
   pthread_mutex_t mutex; 
+  int terminated;
 } Process;
 
 void simulator_start(int threads, int max_processes);

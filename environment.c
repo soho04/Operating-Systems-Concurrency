@@ -55,7 +55,24 @@ void* blocking_routine(void* arg) {
 
 }
 
+void* infinite_routine(void* arg) {
+	ThreadArg* thread_data = (ThreadArg*)arg;
+    int thread_id = thread_data->thread_id;
+    unsigned int iterations = thread_data->iterations;
+    unsigned int batch_size = thread_data->batch_size;
 
+	for (int i = 0; i < iterations; i++) {
+		for (int j = 0; j < batch_size; j++) {
+
+			ProcessIdT pid = simulator_create_process(evaluator_infinite_loop);
+
+			simulator_kill(pid);
+
+			simulator_wait(pid);
+		}
+	}
+
+}
 
 void environment_start(unsigned int thread_count, unsigned int iterations, unsigned int batch_size) {
 	char formatted_message[100];
@@ -80,6 +97,17 @@ void environment_start(unsigned int thread_count, unsigned int iterations, unsig
 		thread_data->batch_size = batch_size;
 
 		pthread_create(&environment_threads[thread_counter], NULL, blocking_routine, thread_data);
+		thread_counter++;
+	}
+
+	for (int i = 0; i < thread_count; i++) {
+		ThreadArg* thread_data = (ThreadArg*)malloc(sizeof(ThreadArg));
+
+		thread_data->thread_id = thread_counter;
+		thread_data->iterations = iterations;
+		thread_data->batch_size = batch_size;
+
+		pthread_create(&environment_threads[thread_counter], NULL, infinite_routine, thread_data);
 		thread_counter++;
 	}
 
