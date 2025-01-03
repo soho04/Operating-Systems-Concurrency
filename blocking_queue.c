@@ -48,7 +48,6 @@ void blocking_queue_push(BlockingQueueT* queue, unsigned int value) {
   
   if (queue->terminated) {
     pthread_mutex_unlock(&queue->lock);
-    printf("Queue terminated: prevented pushing %u\n", value);
     return;
   }
 
@@ -59,7 +58,6 @@ void blocking_queue_push(BlockingQueueT* queue, unsigned int value) {
 }
 
 int blocking_queue_pop(BlockingQueueT* queue, unsigned int* value) {
-  char formatted_message[100];
   assert(queue);
 
   while (1) {
