@@ -8,7 +8,6 @@ void non_blocking_queue_create(NonBlockingQueueT* queue) {
   assert(queue);
 
   pthread_mutex_init(&queue->lock, NULL); 
-
   pthread_mutex_lock(&queue->lock);
   queue->list = list_create();
   queue->size = 0;
@@ -39,7 +38,6 @@ void non_blocking_queue_push(NonBlockingQueueT* queue, unsigned int value) {
     return;
   }
 
-  
   list_append(queue->list, value);
   queue->size++;
   pthread_mutex_unlock(&queue->lock);

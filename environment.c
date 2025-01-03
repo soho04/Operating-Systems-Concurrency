@@ -28,6 +28,9 @@ void* terminating_routine(void* arg) {
 
 			unsigned int pid = simulator_create_process(code);
 
+			snprintf(formatted_message, sizeof(formatted_message), "Process: Created terminating process with ID %d", pid);
+  			logger_write(formatted_message);
+
 			simulator_wait(pid);
 		}
 
@@ -41,6 +44,7 @@ void* blocking_routine(void* arg) {
     int thread_id = thread_data->thread_id;
     unsigned int iterations = thread_data->iterations;
     unsigned int batch_size = thread_data->batch_size;
+	char formatted_message[100];
 
 	for (int i = 0; i < iterations; i++) {
 		for (int j = 0; j < batch_size; j++) {
@@ -48,6 +52,9 @@ void* blocking_routine(void* arg) {
 			EvaluatorCodeT code = evaluator_blocking_terminates_after(5);
 
 			unsigned int pid = simulator_create_process(code);
+
+			snprintf(formatted_message, sizeof(formatted_message), "Process: Created blocking process with ID %d", pid);
+  			logger_write(formatted_message);
 
 			simulator_wait(pid);
 		}
@@ -60,11 +67,15 @@ void* infinite_routine(void* arg) {
     int thread_id = thread_data->thread_id;
     unsigned int iterations = thread_data->iterations;
     unsigned int batch_size = thread_data->batch_size;
+	char formatted_message[100];
 
 	for (int i = 0; i < iterations; i++) {
 		for (int j = 0; j < batch_size; j++) {
 
 			ProcessIdT pid = simulator_create_process(evaluator_infinite_loop);
+
+			snprintf(formatted_message, sizeof(formatted_message), "Process: Created infinite process with ID %d", pid);
+  			logger_write(formatted_message);
 
 			simulator_kill(pid);
 
@@ -75,8 +86,6 @@ void* infinite_routine(void* arg) {
 }
 
 void environment_start(unsigned int thread_count, unsigned int iterations, unsigned int batch_size) {
-	char formatted_message[100];
-
 
 	for (int i = 0; i < thread_count; i++) {
 		ThreadArg* thread_data = (ThreadArg*)malloc(sizeof(ThreadArg));
@@ -111,9 +120,6 @@ void environment_start(unsigned int thread_count, unsigned int iterations, unsig
 		thread_counter++;
 	}
 
-	snprintf(formatted_message, sizeof(formatted_message), "Environment started.");
-	// logger_write(formatted_message);	
-
 }
 
 
@@ -123,10 +129,6 @@ void environment_stop() {
 
 	for (unsigned int i = 0; i < thread_counter; i++) {
 		pthread_join(environment_threads[i], NULL);
-		snprintf(formatted_message, sizeof(formatted_message), "Joined thread %d in environment.----------------------------", i);
-        // logger_write(formatted_message);
 	}
 
-	snprintf(formatted_message, sizeof(formatted_message), "Environment cleanup complete. All threads have finished and all resources have been released.");
-	logger_write(formatted_message);
 }

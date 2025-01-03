@@ -40,15 +40,14 @@ void event_source_start(useconds_t interval) {
     useconds_t* interval_arg = malloc(sizeof(useconds_t));
     *interval_arg = interval;
 
-    pthread_create(&event_thread, NULL, event_helper, interval_arg);
-
+    if (pthread_create(&event_thread, NULL, event_helper, interval_arg) != 0) {
+        logger_write("Error: Failed to create event thread.");
+        free(interval_arg);
+        exit(EXIT_FAILURE);
+    }
 }
 
 void event_source_stop() {
-    char formatted_message[100];
-
-    snprintf(formatted_message, sizeof(formatted_message), "Stopping event source");
-    logger_write(formatted_message);
 
     blocking_queue_terminate(&event_queue);
    
@@ -59,6 +58,4 @@ void event_source_stop() {
     pthread_join(event_thread, NULL);
     pthread_mutex_destroy(&flag_mutex);
 
-    snprintf(formatted_message, sizeof(formatted_message), "The thread in event source has been terminated.");
-    logger_write(formatted_message);
 }

@@ -75,8 +75,6 @@ int blocking_queue_pop(BlockingQueueT* queue, unsigned int* value) {
 
     if (queue->terminated) {
       pthread_mutex_unlock(&queue->lock);
-      snprintf(formatted_message, sizeof(formatted_message), "Termination signal received");
-      logger_write(formatted_message);
       return 1;
     }
 

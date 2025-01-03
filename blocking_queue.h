@@ -3,6 +3,7 @@
 
 #include <pthread.h>
 #include <assert.h>
+#include <semaphore.h>
 #include "list.h"
 
 typedef struct BlockingQueue {

@@ -1,7 +1,6 @@
 #ifndef _SIMULATOR_H_
 #define _SIMULATOR_H_
 #include <pthread.h>
-#include <semaphore.h>
 #include "evaluator.h"
 #include "blocking_queue.h"
 
