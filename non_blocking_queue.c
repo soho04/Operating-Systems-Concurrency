@@ -7,6 +7,7 @@ void non_blocking_queue_create(NonBlockingQueueT* queue) {
   
   assert(queue);
 
+  // Initialise mutex and create list
   pthread_mutex_init(&queue->lock, NULL); 
   pthread_mutex_lock(&queue->lock);
   queue->list = list_create();
@@ -32,6 +33,7 @@ void non_blocking_queue_push(NonBlockingQueueT* queue, unsigned int value) {
 
   pthread_mutex_lock(&queue->lock);
 
+  // If not terminated, append value and increment size
   if (queue->terminated) {
     pthread_mutex_unlock(&queue->lock);
     printf("Queue terminated: prevented pushing %u\n", value);
@@ -49,6 +51,7 @@ int non_blocking_queue_pop(NonBlockingQueueT* queue, unsigned int* value) {
 
   pthread_mutex_lock(&queue->lock);
   
+  // Pop fails if no elements, else pop first value in the queue
   if (queue->size == 0) {
     pthread_mutex_unlock(&queue->lock);
     return 1;
@@ -64,6 +67,8 @@ int non_blocking_queue_pop(NonBlockingQueueT* queue, unsigned int* value) {
 int non_blocking_queue_empty(NonBlockingQueueT* queue) {
   
   assert(queue);
+  
+  // Return Boolean (queue->size == 0)
   pthread_mutex_lock(&queue->lock);
   int empty = (queue->size == 0);
   pthread_mutex_unlock(&queue->lock);
@@ -74,6 +79,7 @@ int non_blocking_queue_length(NonBlockingQueueT* queue) {
   
   assert(queue);
 
+  // Return queue->size
   pthread_mutex_lock(&queue->lock);
   int length = queue->size;
   pthread_mutex_unlock(&queue->lock);

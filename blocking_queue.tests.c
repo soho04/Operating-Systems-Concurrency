@@ -36,7 +36,8 @@ void* consumer(void* testQueue) {
   while (1) {
     int result = blocking_queue_pop(queue, &value);
 
-    if (result != 0) { // Result returns 1 when terminated
+    // Result returns 1 when terminated
+    if (result != 0) { 
       printf("Consumer: Queue terminated, exiting. \n");
       break;
     }
@@ -58,7 +59,8 @@ void test_producer_consumer_termination() {
   pthread_create(&prod, NULL, producer, &queue);
   pthread_create(&cons, NULL, consumer, &queue);
 
-  sleep(3); // Ensures producer is done with 1-4 before producer can push 5
+  // Ensures producer is done with 1-4 before producer can push 5
+  sleep(3);
 
   printf("Queue: Terminating the queue before producer can push 5.\n");
   blocking_queue_terminate(&queue);

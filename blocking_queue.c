@@ -9,6 +9,7 @@ void blocking_queue_terminate(BlockingQueueT* queue) {
 
   assert(queue);
 
+  // Set flag to 1
   pthread_mutex_lock(&queue->lock);
   queue->terminated = 1;
   pthread_mutex_unlock(&queue->lock);
@@ -18,6 +19,7 @@ void blocking_queue_create(BlockingQueueT* queue) {
   
   assert(queue);
 
+  // Initialise mutex, create list and set struct variables
   pthread_mutex_init(&queue->lock, NULL);
 
   pthread_mutex_lock(&queue->lock);
@@ -31,6 +33,7 @@ void blocking_queue_destroy(BlockingQueueT* queue) {
 
   assert(queue);
 
+  // Destroy list and mutex
   pthread_mutex_lock(&queue->lock);
   list_destroy(queue->list);
   queue->list = NULL;
@@ -46,11 +49,13 @@ void blocking_queue_push(BlockingQueueT* queue, unsigned int value) {
 
   pthread_mutex_lock(&queue->lock);
   
+  // Exit if terminated flag is 1
   if (queue->terminated) {
     pthread_mutex_unlock(&queue->lock);
     return;
   }
 
+  // Append item and increment size otherwise
   list_append(queue->list, value);
   queue->size++;
 
@@ -60,6 +65,7 @@ void blocking_queue_push(BlockingQueueT* queue, unsigned int value) {
 int blocking_queue_pop(BlockingQueueT* queue, unsigned int* value) {
   assert(queue);
 
+  // Pop if there's a value, exit if terminated, otherwise wait for value
   while (1) {
     pthread_mutex_lock(&queue->lock);
 
@@ -85,6 +91,7 @@ int blocking_queue_empty(BlockingQueueT* queue) {
   
   assert(queue);
 
+  // Return Boolean (queue->size == 0)
   pthread_mutex_lock(&queue->lock);
   int empty = (queue->size == 0);
   pthread_mutex_unlock(&queue->lock);
@@ -94,6 +101,7 @@ int blocking_queue_empty(BlockingQueueT* queue) {
 int blocking_queue_length(BlockingQueueT* queue) {
   assert(queue);
 
+  // Return queue->size;
   pthread_mutex_lock(&queue->lock);
   int length = queue->size;
   pthread_mutex_unlock(&queue->lock);

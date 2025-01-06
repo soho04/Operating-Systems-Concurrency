@@ -15,6 +15,7 @@ void* event_helper(void* arg) {
     useconds_t interval = *(useconds_t*)arg;
     free(arg);
 
+    // Execute simulator_event() every interval
     while (1) {
         pthread_mutex_lock(&flag_mutex);
         int local_flag = running_flag;
@@ -37,6 +38,7 @@ void event_source_start(useconds_t interval) {
     running_flag = 1;
     pthread_mutex_unlock(&flag_mutex);
 
+    // Set space for interval and create event soucr thread executing event_helper
     useconds_t* interval_arg = malloc(sizeof(useconds_t));
     *interval_arg = interval;
 
@@ -49,12 +51,14 @@ void event_source_start(useconds_t interval) {
 
 void event_source_stop() {
 
+    // Terminate event queue in event source to stop infinite loop
     blocking_queue_terminate(&event_queue);
    
     pthread_mutex_lock(&flag_mutex);
     running_flag = 0;
     pthread_mutex_unlock(&flag_mutex);
 
+    // Wait and join thread
     pthread_join(event_thread, NULL);
     pthread_mutex_destroy(&flag_mutex);
 
