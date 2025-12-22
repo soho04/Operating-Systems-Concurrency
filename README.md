@@ -8,31 +8,6 @@ The implementation explores explores different synchronisation strategies i.e. *
 
 The project places emphasis on modularity, concurrency, and systems-level programming, providing insight into how operating system components interact.
 
-## Modules
-
-### coursework.c
-Acts as the boot sequence of the simulated operating system. This module initializes the runtime environment, configures system parameters, creates core components (queues, event sources, simulator), and starts the simulation loop. It is responsible for orderly startup and shutdown of the system.
-
-### simulator.c
-
-### event_source.c
-
-### event_source.c
-
-### blocking_queue.c
-
-### non_blocking_queue.c
-
-### evaluator.c
-
-### environment.c
-
-### logger.c
-
-### utilities.c
-
-
-
 ## Features
 * Blocking & Non-blocking queue implementation
 * Simulation engine
